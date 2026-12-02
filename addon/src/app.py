@@ -173,7 +173,8 @@ def api_next():
     ph_a = ','.join('?' * len(ids_a)); ph_b = ','.join('?' * len(ids_b)); ph_s = ','.join('?' * len(svc))
 
     sql = f'''
-        SELECT st1.dep, st2.arr, r.short_name line, r.type, tr.headsign, s.name name2
+        SELECT st1.dep, st2.arr, r.short_name line, r.type, tr.headsign, s.name name2,
+               st1.trip_id trip, st1.seq s1, st2.seq s2
         FROM stop_times st1
         JOIN stop_times st2 ON st2.trip_id = st1.trip_id AND st2.seq > st1.seq
         JOIN trips tr ON tr.trip_id = st1.trip_id
@@ -198,7 +199,8 @@ def api_next():
         out.append({'line': r['line'], 'type': TYPE.get(r['type'], 'bus'),
                     'dep': r['dep'][:5], 'arr': r['arr'][:5], 'in_min': dep - cur,
                     'duration': (arr - dep) if arr >= dep else (arr + 1440 - dep),
-                    'headsign': r['headsign'] or '', 'to_name': r['name2']})
+                    'headsign': r['headsign'] or '', 'to_name': r['name2'],
+                    'trip': r['trip'], 's1': r['s1'], 's2': r['s2']})
         if len(out) >= 12:
             break
 

@@ -23,6 +23,16 @@
   .sub { color:var(--muted); font-size:13px; }
   main { max-width:640px; margin:0 auto; padding:0 16px 40px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-top:14px; }
+  .conn { cursor:pointer; transition:border-color .15s; }
+  .conn:hover { border-color:var(--accent); }
+  .conn.open { border-color:var(--accent); }
+  .detail { background:#0b1220; border:1px solid var(--line); border-left:3px solid var(--accent);
+            border-radius:12px; margin:-6px 0 10px; padding:10px 14px; }
+  .detail .stop { display:flex; gap:12px; padding:4px 0; align-items:baseline; }
+  .detail .stop.mid { color:var(--muted); }
+  .detail .stop.first, .detail .stop.last { color:var(--txt); font-weight:600; }
+  .detail .stime { min-width:48px; color:var(--accent); font-variant-numeric:tabular-nums; }
+  .detail .sep { height:1px; background:var(--line); margin:6px 0; opacity:.5; }
   label { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 6px; }
   input { width:100%; padding:12px 14px; font-size:16px; border-radius:10px; border:1px solid var(--line);
           background:#0b1220; color:var(--txt); outline:none; }
@@ -139,7 +149,7 @@ async function load(log){
     msg.textContent = (d.connections.length || alt.length)
       ? `Odjezdy v ${d.now} · ${a} → ${b}` : (d.note || 'Nic nejede.');
     results.innerHTML = d.connections.map(c => `
-      <div class="card conn">
+      <div class="card conn" data-trip="${c.trip}" data-s1="${c.s1}" data-s2="${c.s2}">
         <div class="badge ${c.type}">${c.line}</div>
         <div>
           <div class="dep">${c.dep} <span class="in">za ${c.in_min} min</span></div>
@@ -147,6 +157,12 @@ async function load(log){
         </div>
         <div class="arr"><b>${c.arr}</b>${c.duration} min</div>
       </div>`).join('');
+
+    results.querySelectorAll('.conn').forEach(r => { r.onclick = () => toggleDetail(r); });
+    if (openTrip) {                                   // po auto-obnově znovu otevřít
+      const r = results.querySelector(`.conn[data-trip="${openTrip.trip}"][data-s1="${openTrip.s1}"]`);
+      if (r) toggleDetail(r, true);
+    }
 
     if (alt.length) {
       results.innerHTML += `<div class="note" style="padding:14px 0 0;text-align:left">S jedním přestupem</div>`;
@@ -165,6 +181,30 @@ async function load(log){
         </div>`).join('');
     }
   } catch(e) { msg.textContent = 'Server neodpovídá.'; }
+}
+
+let openTrip = null;
+
+async function toggleDetail(row, reopen){
+  const bylOtevreny = row.classList.contains('open');
+  document.querySelectorAll('.detail').forEach(d => d.remove());
+  document.querySelectorAll('.conn.open').forEach(c => c.classList.remove('open'));
+  if (bylOtevreny && !reopen) { openTrip = null; return; }
+  if (!row.dataset.trip) return;
+  row.classList.add('open');
+  openTrip = { trip: row.dataset.trip, s1: row.dataset.s1 };
+  try {
+    const r = await fetch(`/api/trip?trip=${encodeURIComponent(row.dataset.trip)}&s1=${row.dataset.s1}&s2=${row.dataset.s2}`);
+    const stops = await r.json();
+    if (!stops.length) { openTrip = null; return; }
+    const div = document.createElement('div');
+    div.className = 'detail';
+    div.innerHTML = stops.map((s, i) => {
+      const cls = i === 0 ? 'first' : (i === stops.length - 1 ? 'last' : 'mid');
+      return `<div class="stop ${cls}"><span class="stime">${s.dep || s.arr}</span><span>${s.name}</span></div>`;
+    }).join('');
+    row.after(div);
+  } catch(e) { openTrip = null; }
 }
 
 document.getElementById('go').onclick = () => { currentFav = null; load(true); schedule(); };

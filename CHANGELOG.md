@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 — 2026-12-02
+
+### Přidáno
+- **Rozbalení zastávek u přímých spojů v hlavním hledání** — klik na kartu spoje zobrazí
+  všechny zastávky s časy (stejně jako to umí displej). `/api/next` teď vrací `trip`, `s1`, `s2`.
+- Otevřený detail zůstane otevřený i po automatické obnově každých 30 s (drží se `trip` + `s1`).
+- Karta otevřeného spoje je oranžově orámovaná.
+
 ## 1.2.0 — 2026-10-29
 
 ### Přidáno
